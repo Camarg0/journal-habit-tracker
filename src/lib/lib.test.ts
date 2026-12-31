@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lerConfiguracao } from './configuracao';
 import { diasDoAno, hojeDe, periodoDe } from './datas';
-import { FRASES, fraseDoDia } from './frases';
+import { fraseDoDia } from './frases';
 
 /** Um horário de Brasília (UTC-3). */
 const brasilia = (texto: string) => new Date(`${texto}:00-03:00`);
@@ -34,9 +34,9 @@ it('a saudação segue o horário de Brasília', () => {
   for (const [hora, periodo] of Object.entries(horas)) expect(periodoDe(brasilia(`2027-03-10T${hora}`))).toBe(periodo);
 });
 
-it('nenhuma frase volta antes de todas aparecerem', () => {
-  const vistas = FRASES.map((_, i) => fraseDoDia(2027, i).texto);
-  expect(new Set(vistas).size).toBe(FRASES.length);
+it('nenhuma frase se repete no ano, nem em ano bissexto', () => {
+  const vistas = diasDoAno(2028).map((_, i) => fraseDoDia(2028, i).texto);
+  expect(new Set(vistas).size).toBe(366);
 });
 
 describe('configuração do Firebase', () => {
