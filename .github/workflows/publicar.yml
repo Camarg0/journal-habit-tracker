@@ -29,9 +29,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:regras
-      - run: npm run build
+      - name: Gerar o site
         env:
-          VITE_FIREBASE_CONFIG: ${{ vars.VITE_FIREBASE_CONFIG }}
+          # O lugar certo é a aba Variables, mas também funciona se foi criada em Secrets.
+          VITE_FIREBASE_CONFIG: ${{ vars.VITE_FIREBASE_CONFIG || secrets.VITE_FIREBASE_CONFIG }}
+        run: |
+          if [ -z "$VITE_FIREBASE_CONFIG" ]; then
+            echo "::${{ github.ref == 'refs/heads/main' && 'error' || 'warning' }}::Falta a variável VITE_FIREBASE_CONFIG no repositório (Settings, Secrets and variables, Actions, Variables)."
+            [ "$GITHUB_REF" != refs/heads/main ] || exit 1
+          fi
+          npm run build
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
