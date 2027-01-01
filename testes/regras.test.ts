@@ -29,6 +29,14 @@ it('outra conta não lê nem grava nada do dono', async () => {
   await assertFails(setDoc(doc(como('estranho'), 'usuarios/dono/temas/t'), { nome: 'x' }));
 });
 
+it('as anotações são só do dono', async () => {
+  for (const caderno of ['anotacoes', 'gerais']) {
+    await assertSucceeds(setDoc(doc(como('dono'), `usuarios/dono/${caderno}/a`), { texto: 'x' }));
+    await assertFails(getDocs(collection(como('estranho'), `usuarios/dono/${caderno}`)));
+    await assertFails(setDoc(doc(como('estranho'), `usuarios/dono/${caderno}/a`), { texto: 'y' }));
+  }
+});
+
 it('outra conta não usa nem a própria pasta', async () => {
   await assertFails(getDocs(collection(como('estranho'), 'usuarios/estranho/temas')));
   await assertFails(setDoc(doc(como('estranho'), 'usuarios/estranho/temas/t'), { nome: 'x' }));

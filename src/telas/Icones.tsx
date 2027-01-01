@@ -13,3 +13,6 @@ export const Clique = () => (
 );
 export const Lapis = () => <Icone lado={22} d="M4 17.5l1-4L14.5 4l3 3L8 16.5zM12.5 6l3 3" />;
 export const Quadriculado = () => <Icone lado={22} d="M4 4h14v14H4zM4 8.7h14M4 13.3h14M8.7 4v14M13.3 4v14" />;
+export const Certo = () => <Icone lado={16} d="M3.5 8.5l3 3 6-7" strokeWidth="2.2" />;
+export const Apagar = () => <Icone lado={16} d="M4 4l8 8M12 4l-8 8" />;
+export const Caderno = () => <Icone lado={22} d="M5 5h12v13H5zM8 3v4M11 3v4M14 3v4M8 11h6M8 14.5h4" />;

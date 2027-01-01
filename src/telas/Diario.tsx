@@ -3,16 +3,17 @@ import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'fire
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Cena } from '../cena/Cena';
 import { baixarCopia } from '../lib/copia';
-import { diasDoAno, hojeDe, periodoDe, porExtenso, SEMANA } from '../lib/datas';
+import { diasDoAno, hojeDe, isoDeHoje, periodoDe, porExtenso, SEMANA } from '../lib/datas';
 import { criarTemas, marcar, mudarTema, ouvirAno, ouvirTemas, type NovoTema } from '../lib/diario';
 import type { Firebase } from '../lib/firebase';
 import { fraseDoDia } from '../lib/frases';
 import { notasDo, rotulo, rotuloDaConta, type Marcas, type Nota, type Tema } from '../lib/notas';
 import { useAgora, useChuva } from '../lib/uso';
+import { Cadernos } from './Cadernos';
 import { Capa, SemAcesso } from './Capa';
 import { DialogoDeTema } from './DialogoDeTema';
 import { Grade } from './Grade';
-import { Anterior, Clique, Lapis, Proximo, Quadriculado } from './Icones';
+import { Anterior, Caderno, Clique, Lapis, Proximo, Quadriculado } from './Icones';
 
 const SAUDACAO = { manha: 'Bom dia', tarde: 'Boa tarde', noite: 'Boa noite' };
 const SUGERIDOS: NovoTema[] = [
@@ -20,6 +21,12 @@ const SUGERIDOS: NovoTema[] = [
   { nome: 'Trabalho', tipo: 'como-foi' },
   { nome: 'Academia', tipo: 'feito' },
 ];
+
+const TELAS = [
+  { id: 'notas', nome: 'Notas', Icone: Caderno },
+  { id: 'dia', nome: 'Dia', Icone: Lapis },
+  { id: 'ano', nome: 'Ano', Icone: Quadriculado },
+] as const;
 
 interface Props {
   firebase: Firebase;
@@ -53,7 +60,7 @@ export function Diario({ firebase: { auth, db }, usuario, aoTentarDeNovo }: Prop
   // null acompanha o dia de hoje, inclusive quando o dia vira com o site aberto.
   const [escolha, setEscolha] = useState<{ ano: number; indice: number } | null>(null);
   const [temaId, setTemaId] = useState('');
-  const [tela, setTela] = useState<'dia' | 'ano'>('dia');
+  const [tela, setTela] = useState<'notas' | 'dia' | 'ano'>('notas');
   const [viradas, setViradas] = useState(0);
   const [pulso, setPulso] = useState(0);
   const [dialogo, setDialogo] = useState<'novo' | 'editar' | null>(null);
@@ -107,7 +114,7 @@ export function Diario({ firebase: { auth, db }, usuario, aoTentarDeNovo }: Prop
       new Promise<boolean>((r) => setTimeout(() => r(false), 5000)),
     ]);
     if (!enviado) {
-      setAviso('Ainda há marcações para enviar. Conecte-se à internet antes de sair.');
+      setAviso('Ainda há coisas para enviar. Conecte-se à internet antes de sair.');
       return;
     }
     await signOut(auth);
@@ -133,6 +140,11 @@ export function Diario({ firebase: { auth, db }, usuario, aoTentarDeNovo }: Prop
     setEscolha(null);
     setPulso((n) => n + 1);
     mostrarEscolhido();
+  };
+  const verTela = (nova: typeof tela) => {
+    setTela(nova);
+    if (nova === 'ano') mostrarEscolhido();
+    else scrollTo({ top: 0 });
   };
   const verTema = (id: string) => {
     if (id !== atual?.id) setViradas((n) => n + 1);
@@ -225,6 +237,7 @@ export function Diario({ firebase: { auth, db }, usuario, aoTentarDeNovo }: Prop
               </button>
             </p>
           )}
+          <Cadernos db={db} uid={uid} hoje={isoDeHoje(hoje)} aoFalhar={falhou} />
           {!atual ? (
             <section className="vazio-geral page up">
               <h2>Seu diário está em branco</h2>
@@ -275,8 +288,7 @@ export function Diario({ firebase: { auth, db }, usuario, aoTentarDeNovo }: Prop
                           title="Ver na grade"
                           onClick={() => {
                             verTema(t.id);
-                            setTela('ano');
-                            mostrarEscolhido();
+                            verTela('ano');
                           }}
                         >
                           <b>{t.nome}</b>
@@ -347,39 +359,28 @@ export function Diario({ firebase: { auth, db }, usuario, aoTentarDeNovo }: Prop
       </main>
 
       {atual && (
-        <>
-          <div className="mark">
-            <div className="topo-do-dia">
-              {setaAnterior}
-              <b>
-                {semana}, {porExtenso(dia)}
-              </b>
-              {setaProximo}
-              <button className="pill small ghost" onClick={irParaHoje}>
-                Hoje
-              </button>
-            </div>
-            {opcoes(atual)}
+        <div className="mark">
+          <div className="topo-do-dia">
+            {setaAnterior}
+            <b>
+              {semana}, {porExtenso(dia)}
+            </b>
+            {setaProximo}
+            <button className="pill small ghost" onClick={irParaHoje}>
+              Hoje
+            </button>
           </div>
-          <nav className="bar" aria-label="Telas">
-            <button className={tela === 'dia' ? 'on' : ''} aria-current={tela === 'dia'} onClick={() => setTela('dia')}>
-              <Lapis />
-              Dia
-            </button>
-            <button
-              className={tela === 'ano' ? 'on' : ''}
-              aria-current={tela === 'ano'}
-              onClick={() => {
-                setTela('ano');
-                mostrarEscolhido();
-              }}
-            >
-              <Quadriculado />
-              Ano
-            </button>
-          </nav>
-        </>
+          {opcoes(atual)}
+        </div>
       )}
+      <nav className="bar" aria-label="Telas">
+        {TELAS.map(({ id, nome, Icone }) => (
+          <button key={id} className={tela === id ? 'on' : ''} aria-current={tela === id} onClick={() => verTela(id)}>
+            <Icone />
+            {nome}
+          </button>
+        ))}
+      </nav>
 
       <footer className="foot">
         <div className="wrap">
