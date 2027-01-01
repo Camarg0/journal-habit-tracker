@@ -4,6 +4,8 @@ import {
   doc,
   getDocs,
   onSnapshot,
+  orderBy,
+  query,
   setDoc,
   updateDoc,
   writeBatch,
@@ -74,10 +76,14 @@ export const mudarTema = (
   mudanca: Partial<Pick<Tema, 'nome' | 'arquivado'>>,
 ) => updateDoc(temaRef(db, uid, id), mudanca);
 
-/** Tudo o que existe no banco, inclusive temas arquivados e anos anteriores. */
+/** Tudo o que existe no banco, inclusive temas arquivados, anos anteriores e anotações concluídas. */
 export async function copiarTudo(db: Firestore, uid: string) {
-  const temas = await getDocs(temasDe(db, uid));
-  return Promise.all(
+  const [temas, anotacoes, gerais] = await Promise.all([
+    getDocs(temasDe(db, uid)),
+    getDocs(query(collection(db, 'usuarios', uid, 'anotacoes'), orderBy('dia'))),
+    getDocs(query(collection(db, 'usuarios', uid, 'gerais'), orderBy('ordem'))),
+  ]);
+  const comAnos = await Promise.all(
     temas.docs.map(async (t) => {
       const anos = await getDocs(collection(t.ref, 'anos'));
       return {
@@ -87,4 +93,6 @@ export async function copiarTudo(db: Firestore, uid: string) {
       };
     }),
   );
+  const comId = (x: typeof gerais) => x.docs.map((d) => ({ ...d.data(), id: d.id }));
+  return { temas: comAnos, anotacoesDosDias: comId(anotacoes), anotacoesGerais: comId(gerais) };
 }

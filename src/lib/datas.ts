@@ -75,3 +75,29 @@ export function diasDoAno(ano: number): Dia[] {
 }
 
 export const porExtenso = (d: Dia) => `${d.dia === 1 ? '1º' : d.dia} de ${MESES[d.mes]}`;
+
+/** Um dia como "2027-01-05", que é como as anotações são gravadas. */
+export type DataISO = string;
+
+const paraISO = (ms: number): DataISO => new Date(ms).toISOString().slice(0, 10);
+
+export const isoDeHoje = (h: Hoje): DataISO => paraISO(Date.UTC(h.ano, 0, 1 + h.indice));
+export const somarDias = (dia: DataISO, n: number): DataISO => paraISO(Date.parse(dia) + n * DIA_MS);
+
+/** Em que dia do diário caiu um momento, com a mesma virada às 4h. */
+export const isoDoMomento = (ms: number): DataISO => {
+  const { ano, mes, dia, hora } = emBrasilia(new Date(ms));
+  return paraISO(Date.UTC(ano, mes, dia) - (hora < VIRADA_DO_DIA ? DIA_MS : 0));
+};
+
+/** Separa o dia da semana e a data por extenso. O ano só aparece se for outro. */
+export function partesDaData(iso: DataISO, anoAtual: number) {
+  const d = new Date(Date.parse(iso));
+  const ano = d.getUTCFullYear();
+  const dia = d.getUTCDate();
+  return {
+    semana: SEMANA[d.getUTCDay()]!,
+    dia,
+    data: `${dia === 1 ? '1º' : dia} de ${MESES[d.getUTCMonth()]}${ano === anoAtual ? '' : ` de ${ano}`}`,
+  };
+}
